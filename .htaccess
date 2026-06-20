@@ -1,0 +1,54 @@
+# ================================================================
+#  GILMOR ENGINEERING — Apache Configuration
+#  Place this file in the root of the backend folder
+# ================================================================
+
+Options -Indexes
+ServerSignature Off
+
+# ── Security Headers ─────────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# ── Block direct access to sensitive directories ─────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block config, includes, logs directories
+    RewriteRule ^config/   - [F,L]
+    RewriteRule ^includes/ - [F,L]
+    RewriteRule ^logs/     - [F,L]
+
+    # Redirect /api/booking  → /api/booking.php  (clean URLs)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/([a-z_]+)$  api/$1.php  [L,QSA]
+</IfModule>
+
+# ── Block direct .php access to config & includes ────────────
+<FilesMatch "^(config|helpers|auth)\.php$">
+    Require all denied
+</FilesMatch>
+
+# ── PHP runtime settings ─────────────────────────────────────
+<IfModule mod_php8.c>
+    php_flag  display_errors       Off
+    php_flag  log_errors           On
+    php_value upload_max_filesize  10M
+    php_value post_max_size        12M
+    php_value max_execution_time   30
+    php_value session.cookie_httponly 1
+    php_value session.cookie_samesite Strict
+    php_value session.use_strict_mode 1
+    php_value session.gc_maxlifetime  7200
+</IfModule>
+
+# ── CORS for API endpoints (restrict to your domain in prod) ─
+<FilesMatch "\.php$">
+    Header always set Access-Control-Allow-Methods "POST, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Content-Type, X-Requested-With"
+</FilesMatch>
